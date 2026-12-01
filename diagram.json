@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "author": "Embedded portfolio",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "mcu",
+      "left": 0,
+      "top": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "left": 300,
+      "top": -100,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-74hc595",
+      "id": "sr",
+      "left": 310,
+      "top": 180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led0",
+      "left": 510,
+      "top": 150,
+      "attrs": {
+        "color": "yellow"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r0",
+      "left": 510,
+      "top": 220,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "left": 570,
+      "top": 150,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "left": 570,
+      "top": 220,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "left": 630,
+      "top": 150,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "left": 630,
+      "top": 220,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot0",
+      "left": -220,
+      "top": 0,
+      "attrs": {
+        "value": "682"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "left": -220,
+      "top": 150,
+      "attrs": {
+        "value": "170"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "pwm",
+      "left": 350,
+      "top": 440,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rp",
+      "left": 350,
+      "top": 490,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "la",
+      "left": 600,
+      "top": -120,
+      "attrs": {
+        "channelNames": "PWM,SDA,SCL,MOSI,SCK,LATCH,TX,SPARE"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "lcd:VCC",
+      "mcu:3V3",
+      "green",
+      []
+    ],
+    [
+      "lcd:GND",
+      "mcu:GND.1",
+      "green",
+      []
+    ],
+    [
+      "lcd:SDA",
+      "mcu:D21",
+      "green",
+      []
+    ],
+    [
+      "lcd:SCL",
+      "mcu:D22",
+      "green",
+      []
+    ],
+    [
+      "sr:VCC",
+      "mcu:3V3",
+      "green",
+      []
+    ],
+    [
+      "sr:GND",
+      "mcu:GND.1",
+      "green",
+      []
+    ],
+    [
+      "sr:MR",
+      "mcu:3V3",
+      "green",
+      []
+    ],
+    [
+      "sr:OE",
+      "mcu:GND.1",
+      "green",
+      []
+    ],
+    [
+      "sr:DS",
+      "mcu:D23",
+      "green",
+      []
+    ],
+    [
+      "sr:SHCP",
+      "mcu:D18",
+      "green",
+      []
+    ],
+    [
+      "sr:STCP",
+      "mcu:D5",
+      "green",
+      []
+    ],
+    [
+      "sr:Q0",
+      "r0:1",
+      "green",
+      []
+    ],
+    [
+      "r0:2",
+      "led0:A",
+      "green",
+      []
+    ],
+    [
+      "led0:C",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "sr:Q1",
+      "r1:1",
+      "green",
+      []
+    ],
+    [
+      "r1:2",
+      "led1:A",
+      "green",
+      []
+    ],
+    [
+      "led1:C",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "sr:Q2",
+      "r2:1",
+      "green",
+      []
+    ],
+    [
+      "r2:2",
+      "led2:A",
+      "green",
+      []
+    ],
+    [
+      "led2:C",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pot0:VCC",
+      "mcu:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot0:GND",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pot0:SIG",
+      "mcu:D34",
+      "green",
+      []
+    ],
+    [
+      "pot1:VCC",
+      "mcu:3V3",
+      "red",
+      []
+    ],
+    [
+      "pot1:GND",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pot1:SIG",
+      "mcu:D35",
+      "green",
+      []
+    ],
+    [
+      "mcu:D25",
+      "rp:1",
+      "green",
+      []
+    ],
+    [
+      "rp:2",
+      "pwm:A",
+      "green",
+      []
+    ],
+    [
+      "pwm:C",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "la:D0",
+      "mcu:D25",
+      "green",
+      []
+    ],
+    [
+      "la:D1",
+      "mcu:D21",
+      "green",
+      []
+    ],
+    [
+      "la:D2",
+      "mcu:D22",
+      "green",
+      []
+    ],
+    [
+      "la:D3",
+      "mcu:D23",
+      "green",
+      []
+    ],
+    [
+      "la:D4",
+      "mcu:D18",
+      "green",
+      []
+    ],
+    [
+      "la:D5",
+      "mcu:D5",
+      "green",
+      []
+    ],
+    [
+      "la:D6",
+      "mcu:TX0",
+      "green",
+      []
+    ],
+    [
+      "la:GND",
+      "mcu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "mcu:TX0",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "mcu:RX0",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ]
+}

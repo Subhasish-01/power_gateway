@@ -1,0 +1,98 @@
+#ifndef SUPPORT_H
+#define SUPPORT_H
+#include <stdint.h>
+#include <stdbool.h>
+/* C-compatible fixed-capacity byte FIFO; reject newest on overflow. */
+typedef struct { uint8_t data[16], head, tail, count; } ByteQueue;
+static inline bool queue_push(ByteQueue *q, uint8_t x) {
+ if(q->count==16) return false;
+ q->data[q->head]=x; q->head=(q->head+1)%16; ++q->count; return true;
+}
+static inline bool queue_pop(ByteQueue *q, uint8_t *x) {
+ if(!q->count) return false;
+ *x=q->data[q->tail]; q->tail=(q->tail+1)%16; --q->count; return true;
+}
+static inline uint8_t crc8(const uint8_t *p, uint8_t n) {
+ uint8_t c=0; while(n--) { c^=*p++; for(uint8_t i=0;i<8;++i) c=(c&128)?(uint8_t)((c<<1)^7):(uint8_t)(c<<1); } return c;
+}
+#endif
+
+#ifndef POWER_CONTROLLER_H
+#define POWER_CONTROLLER_H
+
+class PowerGateway {
+public:
+ enum State { OFF, RAMP, ON, FAULT };
+ State state=OFF; uint8_t duty=0;const char *reason="none"; uint32_t samples=0;
+ float voltage=0,current=0;
+private:
+ uint32_t rampAt_=0;
+ void trip(const char *why) {state=FAULT;duty=0;reason=why;}
+public:
+ void tick(uint32_t now,float volts,float amps,bool enable,bool reset) {
+  voltage=volts;current=amps;++samples;
+  if(state==FAULT) {
+   if(reset&&volts>=19&&volts<=29&&amps<3.5f) {state=OFF;reason="none";}
+   return;
+  }
+  if(!enable) {state=OFF;duty=0;return;}
+  if(volts<18) {trip("UNDERVOLT");return;}
+  if(volts>30) {trip("OVERVOLT");return;}
+  if(amps>4) {trip("OVERCURRENT");return;}
+  if(state==OFF) {state=RAMP;duty=0;rampAt_=now;}
+  if(state==RAMP) {
+   uint32_t elapsed=uint32_t(now-rampAt_);
+   if(elapsed>=2000) {duty=180;state=ON;}
+   else duty=(uint8_t)(elapsed*180UL/2000UL);
+  }
+ }
+};
+#endif
+
+#include <Arduino.h>
+#include <Wire.h>
+#include <SPI.h>
+
+PowerGateway ctl;bool enabled=false;ByteQueue commands={};uint32_t drops=0;
+
+void lcdNibble(uint8_t n,bool data) {
+ uint8_t b=(n<<4)|8|(data?1:0);
+ Wire.beginTransmission(0x27);Wire.write(b|4);Wire.write(b);Wire.endTransmission();delayMicroseconds(50);
+}
+void lcdByte(uint8_t b,bool data=false) {lcdNibble(b>>4,data);lcdNibble(b&15,data);}
+void lcdInit() {
+ delay(50);lcdNibble(3,false);delay(5);lcdNibble(3,false);delayMicroseconds(150);
+ lcdNibble(3,false);lcdNibble(2,false);lcdByte(0x28);lcdByte(0x0c);lcdByte(6);lcdByte(1);delay(2);
+}
+void lcdLine(uint8_t row,const char *s) {
+ lcdByte(row?0xc0:0x80);for(uint8_t i=0;i<16;++i) {lcdByte(*s?*s++:' ',true);}
+}
+void statusSPI(uint8_t value) {
+ digitalWrite(5,LOW);SPI.beginTransaction(SPISettings(1000000,MSBFIRST,SPI_MODE0));
+ SPI.transfer(value);SPI.endTransaction();digitalWrite(5,HIGH);
+}
+
+void setup() {
+ Serial.begin(115200);analogReadResolution(12);pinMode(25,OUTPUT);analogWrite(25,0);
+ pinMode(5,OUTPUT);digitalWrite(5,HIGH);Wire.begin(21,22);SPI.begin(18,19,23,5);lcdInit();
+ Serial.println("Power gateway: E=enable D=disable R=reset; pots voltage 0..36V, current 0..6A");
+}
+void loop() {
+ // Bounded receive work prevents a continuous UART stream starving the safety sampler.
+ for(uint8_t n=0;n<16&&Serial.available();++n) {uint8_t c=Serial.read();if(c!='\r'&&c!='\n'&&!queue_push(&commands,c)) ++drops;}
+ static uint32_t last=0;uint32_t now=millis();
+ if(uint32_t(now-last)<100) return;last=now;
+ bool reset=false;uint8_t c;
+ while(queue_pop(&commands,&c)) {if(c=='E') enabled=true;if(c=='D') enabled=false;if(c=='R') reset=true;}
+ ctl.tick(now,analogRead(34)*36.0f/4095,analogRead(35)*6.0f/4095,enabled,reset);
+ analogWrite(25,ctl.duty);statusSPI(ctl.state==PowerGateway::FAULT?4:ctl.state==PowerGateway::ON?2:1);
+ char line[17];snprintf(line,sizeof(line),"V:%4.1f A:%3.1f",ctl.voltage,ctl.current);lcdLine(0,line);
+ snprintf(line,sizeof(line),"S:%d PWM:%u",ctl.state,ctl.duty);lcdLine(1,line);
+ // Binary TX frame: A5, state, duty, centivolt low/high, centiamp low/high, CRC8.
+ uint16_t v=ctl.voltage*100,a=ctl.current*100;
+ uint8_t frame[8]={0xa5,(uint8_t)ctl.state,ctl.duty,(uint8_t)v,(uint8_t)(v>>8),(uint8_t)a,(uint8_t)(a>>8),0};
+ frame[7]=crc8(frame,7);
+ // Hex text is readable in the simulator; bytes can be decoded by tools/decode.py.
+ for(uint8_t i=0;i<8;++i) {if(frame[i]<16) Serial.print('0');Serial.print(frame[i],HEX);Serial.print(' ');}Serial.println();
+ Serial.print("fault=");Serial.print(ctl.reason);Serial.print(" rx_drops=");Serial.println(drops);
+}
